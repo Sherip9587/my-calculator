@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Калькулятор установки дверей</title>
+  <link rel="stylesheet" href="style.css?v=23">
+</head>
+<body>
+
+  <!-- Полноэкранный пошаговый опросник -->
+  <div class="quiz-overlay" id="quizOverlay">
+    <div class="quiz-card">
+      <div class="quiz-top">
+        <span class="quiz-progress" id="quizProgress">Шаг 1 из 6</span>
+        <span class="quiz-live-total" id="quizLiveTotal">Итого: 0 ₽</span>
+        <button type="button" class="quiz-skip" id="quizSkipBtn">Пропустить ✕</button>
+      </div>
+
+      <h2 class="quiz-title" id="quizTitle">Сколько у вас одностворчатых дверей?</h2>
+      <p class="quiz-desc" id="quizDesc">Стандартная дверь с одним полотном.</p>
+
+      <div class="quiz-img-box" id="quizImgBox">
+        <img id="quizImg" src="odno.jpg" alt="Пример">
+      </div>
+
+      <!-- Блок выбора количества -->
+      <div class="quiz-counter-wrap" id="quizCounterWrap">
+        <button type="button" class="quiz-step-btn" id="quizMinus">−</button>
+        <span class="quiz-count-val" id="quizCountVal">0</span>
+        <button type="button" class="quiz-step-btn" id="quizPlus">+</button>
+      </div>
+
+      <!-- Блок выбора типа петель -->
+      <div class="quiz-hinges-wrap" id="quizHingesWrap" style="display: none;">
+        <button type="button" class="quiz-choice-btn active" data-hinge="butterfly">
+          <strong>Петли «бабочка»</strong>
+          <span>Накладные без врезки (дешевле)</span>
+        </button>
+        <button type="button" class="quiz-choice-btn" data-hinge="mortise">
+          <strong>Врезные петли</strong>
+          <span>Врезаются в полотно и коробку вровень</span>
+        </button>
+      </div>
+
+      <div class="quiz-price-note">
+        Это примерная цена — точную стоимость мастер назовёт после замера проёмов и оценки объёма работ.
+      </div>
+
+      <div class="quiz-nav">
+        <button type="button" class="quiz-btn-back" id="quizBackBtn">Назад</button>
+        <button type="button" class="quiz-btn-next" id="quizNextBtn">Далее →</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-container">
+      <div>
+        <div class="brand-title">Установка дверей</div>
+        <div class="brand-subtitle">Частный мастер</div>
+      </div>
+      <a href="tel:+79205319836" class="phone-link">+7 (920) 531-98-36 (Шерип)</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="title-row">
+      <h1>Калькулятор стоимости</h1>
+      <button type="button" class="btn-open-quiz" id="openQuizBtn">Помощник расчёта</button>
+    </div>
+    <p class="lead-text">Укажите нужное количество — сумма посчитается сразу. Нажмите <b>«?»</b>, если не знаете, что означает услуга:</p>
+
+    <div class="notice-banner">
+      Наличники входят в стоимость монтажа. Доборы и капители считаются отдельно — добавьте их ниже в списке
+    </div>
+
+    <div class="blocks-wrapper" id="calcList"></div>
+
+    <div class="total-card">
+      <div class="total-label">Итого по расчёту:</div>
+      <div class="total-sum" id="totalSum">0 ₽</div>
+    </div>
+
+    <div class="price-note">
+      ⚠️ Это примерная цена, а не окончательная. Точную стоимость мастер назовёт после того, как приедет, замерит ваши проёмы и оценит объём работ.
+    </div>
+
+    <button type="button" class="btn-whatsapp" id="sendWhatsappBtn">
+      Отправить расчёт в WhatsApp
+    </button>
+
+    <button type="button" class="btn-copy" id="copyCalcBtn">
+      Скопировать расчёт (для Instagram / чата)
+    </button>
+
+    <button type="button" class="btn-reset" id="resetBtn">
+      Сбросить расчёт
+    </button>
+  </main>
+
+  <div class="sticky-footer" id="stickyFooter">
+    <div class="sticky-container">
+      <div class="sticky-total">
+        <span class="sticky-label">Итого:</span>
+        <span class="sticky-sum" id="stickySum">0 ₽</span>
+      </div>
+      <div class="sticky-actions">
+        <button type="button" class="btn-sticky-copy" id="stickyCopyBtn" title="Скопировать">Копировать</button>
+        <button type="button" class="btn-sticky-wa" id="stickyWaBtn">В WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="img-modal" id="imgModal">
+    <button type="button" class="img-modal-close" id="imgModalClose" aria-label="Закрыть">✕</button>
+    <img id="imgModalPic" src="" alt="Пример услуги">
+  </div>
+
+  <script src="data.js?v=24"></script>
+  <script src="script.js?v=26"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
