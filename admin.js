@@ -44,6 +44,7 @@
       '<input type="password" id="adminPassInput" placeholder="Пароль" autocomplete="current-password">' +
       '<button type="button" id="adminLoginBtn">Войти</button>' +
       '<div class="admin-err" id="adminErr"></div>' +
+      '<div class="admin-err" id="adminConnStatus"></div>' +
     '</div>' +
     '<div class="admin-panel" id="adminPanel" style="display:none">' +
       '<div class="admin-topbar">' +
@@ -73,6 +74,12 @@
       '<button type="button" class="admin-add" id="adminAdd">+ Добавить услугу</button>' +
     '</div>';
   document.body.appendChild(overlay);
+
+  const connEl = document.getElementById("adminConnStatus");
+  if (connEl) {
+    if (DB) { connEl.textContent = "✔ База подключена"; connEl.style.color = "#16a34a"; }
+    else { connEl.textContent = "✖ Нет соединения с базой — проверьте db.js и интернет"; connEl.style.color = "#dc2626"; }
+  }
 
   const adminList = document.getElementById("adminList");
 
@@ -219,17 +226,28 @@
 
   async function tryLogin() {
     const err = document.getElementById("adminErr");
+    const btn = document.getElementById("adminLoginBtn");
     if (!DB) { err.textContent = "Supabase не подключён. Проверьте файл db.js."; return; }
     const email = document.getElementById("adminEmail").value.trim();
     const password = document.getElementById("adminPassInput").value;
     if (!email || !password) { err.textContent = "Введите email и пароль"; return; }
-    const { error } = await DB.auth.signInWithPassword({ email: email, password: password });
-    if (error) {
-      err.textContent = error.message === "Invalid login credentials" ? "Неверный email или пароль" : error.message;
-      return;
-    }
     err.textContent = "";
-    showPanel();
+    btn.disabled = true;
+    btn.textContent = "Входим…";
+    try {
+      const res = await DB.auth.signInWithPassword({ email: email, password: password });
+      if (res.error) {
+        err.textContent = (res.error.message === "Invalid login credentials") ? "Неверный email или пароль" : res.error.message;
+      } else {
+        showPanel();
+      }
+    } catch (e) {
+      console.error("Ошибка входа:", e);
+      err.textContent = "Ошибка соединения: " + (e && e.message ? e.message : "неизвестная ошибка");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Войти";
+    }
   }
 
   async function save() {
