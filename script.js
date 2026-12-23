@@ -188,8 +188,8 @@ function renderQuizStep() {
     quizHingesWrap.style.display = "flex";
     const cur = quizState.choices[s.choiceKey];
     quizPriceBadge.textContent = "Цена: " + fmt(svcPrice(cur === "mortise" ? s.mortiseId : s.butterflyId)) + " ₽";
-    if (btns[0]) { btns[0].dataset.choiceVal = "butterfly"; fillChoiceButton(btns[0], serviceImg(s.butterflyId, 0), "Петли «бабочка» — " + fmt(svcPrice(s.butterflyId)) + " ₽", "Накладные петли без врезки (дешевле)", cur === "butterfly"); }
-    if (btns[1]) { btns[1].dataset.choiceVal = "mortise"; fillChoiceButton(btns[1], serviceImg(s.mortiseId, 1) || serviceImg(18, 0), "Врезные петли — " + fmt(svcPrice(s.mortiseId)) + " ₽", "Врезаются в полотно и коробку вровень", cur === "mortise"); }
+    if (btns[0]) { btns[0].dataset.choiceVal = "butterfly"; fillChoiceButton(btns[0], serviceImg(1, 0) || "Babochka.jpg", "Петли «бабочка» — " + fmt(svcPrice(s.butterflyId)) + " ₽", "Накладные петли без врезки (дешевле)", cur === "butterfly"); }
+    if (btns[1]) { btns[1].dataset.choiceVal = "mortise"; fillChoiceButton(btns[1], serviceImg(18, 0) || "vreznaya.webp", "Врезные петли — " + fmt(svcPrice(s.mortiseId)) + " ₽", "Врезаются в полотно и коробку вровень", cur === "mortise"); }
   } else if (s.type === "trim") {
     quizHingesWrap.style.display = "flex";
     const cur = quizState.choices[s.choiceKey];
