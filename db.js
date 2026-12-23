@@ -42,14 +42,14 @@
     if (typeof services === "undefined") return;
     services.length = 0;
     raw.forEach(function (r) {
-      services.push({ id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], desc: r[5] || "", img: r[6] || "", count: 0 });
+      services.push({ id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], desc: r[5] || "", img: r[6] || "", count: 0, inQuiz: !!r[7] });
     });
     if (typeof renderList === "function") renderList();
   }
   window.applyRawServices = applyRawServices;
 
   function rowToRaw(r) {
-    return [r.id, r.category, r.title, Number(r.price) || 0, r.unit || "", r.description || "", r.img || ""];
+    return [r.id, r.category, r.title, Number(r.price) || 0, r.unit || "", r.description || "", r.img || "", r.in_quiz ? 1 : 0];
   }
 
   async function loadRemote() {

@@ -23,7 +23,7 @@
   function loadModel() {
     const src = (typeof services !== "undefined" && services.length) ? services : [];
     model = src.map(function (i) {
-      return { id: i.id, category: i.category, title: i.title, price: i.price, unit: i.unit, desc: i.desc || "", img: i.img || "" };
+      return { id: i.id, category: i.category, title: i.title, price: i.price, unit: i.unit, desc: i.desc || "", img: i.img || "", inQuiz: !!i.inQuiz };
     });
   }
 
@@ -220,6 +220,20 @@
       const fDesc = makeField("Описание (открывается по «?»)", "textarea", it.desc);
       const fImg = makePhotoField(it);
 
+      const quizWrap = document.createElement("label");
+      quizWrap.className = "admin-field";
+      quizWrap.style.cssText = "flex-direction:row;align-items:center;gap:10px;";
+      const quizChk = document.createElement("input");
+      quizChk.type = "checkbox";
+      quizChk.checked = !!it.inQuiz;
+      quizChk.style.cssText = "width:18px;height:18px;margin:0;padding:0;flex-shrink:0;";
+      const quizSpan = document.createElement("span");
+      quizSpan.textContent = "Показывать в помощнике расчёта";
+      quizSpan.style.fontSize = "14px";
+      quizWrap.appendChild(quizChk);
+      quizWrap.appendChild(quizSpan);
+      quizChk.addEventListener("change", function () { it.inQuiz = this.checked; markDirty(); });
+
       fTitle.input.addEventListener("input", function () { it.title = this.value; });
       fCat.input.addEventListener("change", function () { it.category = this.value; });
       fPrice.input.addEventListener("input", function () { it.price = parseFloat(this.value) || 0; });
@@ -241,13 +255,14 @@
       card.appendChild(fUnit.label);
       card.appendChild(fDesc.label);
       card.appendChild(fImg.label);
+      card.appendChild(quizWrap);
       adminList.appendChild(card);
     });
   }
 
   function toRaw() {
     return model.map(function (i) {
-      return [i.id, i.category, i.title, i.price, i.unit, i.desc, i.img || ""];
+      return [i.id, i.category, i.title, i.price, i.unit, i.desc, i.img || "", i.inQuiz ? 1 : 0];
     });
   }
 
@@ -340,7 +355,7 @@
     if (!raw.length) { alert("Список услуг пуст. Добавьте хотя бы одну услугу."); return; }
 
     const rows = raw.map(function (r, idx) {
-      return { id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], description: r[5], img: r[6], sort_order: idx + 1 };
+      return { id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], description: r[5], img: r[6], in_quiz: !!r[7], sort_order: idx + 1 };
     });
 
     const upRes = await DB.from("services").upsert(rows, { onConflict: "id" });
@@ -381,7 +396,7 @@
     const raw = toRaw();
     const phone = currentPhone();
     const lines = raw.map(function (r) {
-      return "  [" + r[0] + ", " + JSON.stringify(r[1]) + ", " + JSON.stringify(r[2]) + ", " + r[3] + ", " + JSON.stringify(r[4]) + ", " + JSON.stringify(r[5] || "") + ", " + JSON.stringify(r[6] || "") + "],";
+      return "  [" + r[0] + ", " + JSON.stringify(r[1]) + ", " + JSON.stringify(r[2]) + ", " + r[3] + ", " + JSON.stringify(r[4]) + ", " + JSON.stringify(r[5] || "") + ", " + JSON.stringify(r[6] || "") + ", " + (r[7] ? 1 : 0) + "],";
     }).join("\n");
     return "const DEFAULT_PHONE = " + JSON.stringify(phone) + ";\n" +
       "let WHATSAPP_PHONE = DEFAULT_PHONE;\n\n" +
@@ -403,8 +418,8 @@
         const arr = Array.isArray(data) ? data : (data && Array.isArray(data.services) ? data.services : null);
         if (!arr) throw new Error("format");
         const items = arr.map(function (r) {
-          if (Array.isArray(r)) return { id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], desc: r[5] || "", img: r[6] || "" };
-          return { id: r.id, category: r.category, title: r.title, price: r.price, unit: r.unit, desc: r.desc || "", img: r.img || "" };
+          if (Array.isArray(r)) return { id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], desc: r[5] || "", img: r[6] || "", inQuiz: !!r[7] };
+          return { id: r.id, category: r.category, title: r.title, price: r.price, unit: r.unit, desc: r.desc || "", img: r.img || "", inQuiz: !!r.inQuiz };
         });
         if (data && !Array.isArray(data) && data.phone) {
           document.getElementById("adminPhone").value = data.phone;
@@ -423,7 +438,7 @@
   function loadDefaults() {
     if (typeof DEFAULT_RAW_SERVICES === "undefined" || !DEFAULT_RAW_SERVICES.length) { alert("Стандартный список недоступен."); return; }
     model = DEFAULT_RAW_SERVICES.map(function (r) {
-      return { id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], desc: r[5] || "", img: r[6] || "" };
+      return { id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], desc: r[5] || "", img: r[6] || "", inQuiz: !!r[7] };
     });
     renderAdminList();
     markDirty();
@@ -461,7 +476,7 @@
   document.getElementById("adminChangePass").onclick = changePass;
   document.getElementById("adminLogout").onclick = logout;
   document.getElementById("adminAdd").onclick = function () {
-    model.push({ id: nextId(), category: "interior", title: "Новая услуга", price: 0, unit: "₽", desc: "", img: "" });
+    model.push({ id: nextId(), category: "interior", title: "Новая услуга", price: 0, unit: "₽", desc: "", img: "", inQuiz: false });
     renderAdminList();
     markDirty();
   };
