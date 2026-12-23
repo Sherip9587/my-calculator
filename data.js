@@ -1,6 +1,7 @@
-const WHATSAPP_PHONE = "79205319836";
+const DEFAULT_PHONE = "79205319836";
+let WHATSAPP_PHONE = DEFAULT_PHONE;
 
-const rawServices = [
+const DEFAULT_RAW_SERVICES = [
   // 1. Двери
   [1, "interior", "Одностворчатая дверь (с петлями бабочка)", 4000, "₽ / шт", "Стандартная дверь с одним полотном. Петли «бабочка» накладные — не требуют врезки в полотно и коробку, поэтому монтаж стоит дешевле.", "Babochka.jpg, odno.jpg"],
   [2, "interior", "Двустворчатая дверь (с петлями бабочка)", 5500, "₽ / шт", "Распашная дверь из двух полотен с накладными петлями без врезки.", "Babochka.jpg, dvuh.jpg"],
@@ -31,6 +32,22 @@ const rawServices = [
   [7, "entrance", "Входная дверь Премиум", 5000, "₽ / м²", "Установка дверей премиум-класса, с терморазрывом или нестандартных габаритов (расчёт идёт по площади полотна в м²).", ""],
   [11, "entrance", "Обрамление входной двери", 2000, "₽ / п.м.", "Отделка внутренних откосов входной двери доборами и наличниками в цвет межкомнатных дверей.", ""]
 ];
+
+let rawServices = DEFAULT_RAW_SERVICES;
+
+// Локальные правки из админ-панели (сохраняются только в этом браузере).
+try {
+  const savedPhone = localStorage.getItem("doorCalcPhone");
+  if (savedPhone) WHATSAPP_PHONE = savedPhone;
+} catch (e) {}
+
+try {
+  const saved = localStorage.getItem("doorCalcServices");
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed) && parsed.length) rawServices = parsed;
+  }
+} catch (e) {}
 
 
 
