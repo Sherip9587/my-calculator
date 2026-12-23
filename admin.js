@@ -109,6 +109,30 @@
     return { label: label, input: sel };
   }
 
+  function uploadPhoto(inputEl, item) {
+    if (!DB) { alert("Supabase не подключён."); return; }
+    const fi = document.createElement("input");
+    fi.type = "file";
+    fi.accept = "image/*";
+    fi.onchange = async function () {
+      const file = fi.files && fi.files[0];
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      const name = "img-" + Date.now() + "-" + Math.floor(Math.random() * 10000) + "." + ext;
+      const { error } = await DB.storage.from("images").upload(name, file, { contentType: file.type, upsert: true });
+      if (error) {
+        alert("Не удалось загрузить фото: " + error.message + "\n\nПроверьте, что вы выполнили SQL-скрипт для хранилища (supabase-storage-setup.sql).");
+        return;
+      }
+      const { data } = DB.storage.from("images").getPublicUrl(name);
+      const url = data.publicUrl;
+      const cur = inputEl.value.trim();
+      inputEl.value = cur ? cur + ", " + url : url;
+      item.img = inputEl.value;
+    };
+    fi.click();
+  }
+
   function renderAdminList() {
     adminList.innerHTML = "";
     model.forEach(function (it, idx) {
@@ -132,7 +156,14 @@
       const fPrice = makeField("Цена (число)", "input", it.price, { type: "number", inputmode: "decimal" });
       const fUnit = makeField("Единица (например: ₽ / шт)", "input", it.unit);
       const fDesc = makeField("Описание (открывается по «?»)", "textarea", it.desc);
-      const fImg = makeField("Фото (имена файлов через запятую, кладите в папку сайта)", "input", it.img);
+      const fImg = makeField("Фото (имена файлов или ссылки через запятую)", "input", it.img);
+      const upBtn = document.createElement("button");
+      upBtn.type = "button";
+      upBtn.className = "admin-btn";
+      upBtn.style.marginTop = "6px";
+      upBtn.textContent = "📷 Загрузить фото с компьютера";
+      upBtn.onclick = function () { uploadPhoto(fImg.input, it); };
+      fImg.label.appendChild(upBtn);
 
       fTitle.input.addEventListener("input", function () { it.title = this.value; });
       fCat.input.addEventListener("change", function () { it.category = this.value; });
