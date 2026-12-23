@@ -60,6 +60,8 @@
           '<input id="adminPhone" inputmode="numeric" value="' + currentPhone() + '">' +
         '</label>' +
       '</div>' +
+      '<div class="admin-err" id="adminStorageStatus" style="padding:8px 16px;"></div>' +
+      '<div class="admin-dirty" id="adminDirtyBanner" style="display:none">⚠ Есть несохранённые изменения — нажмите «Сохранить» вверху</div>' +
       '<div class="admin-toolbar">' +
         '<button type="button" class="admin-btn admin-btn-primary" id="adminSave">Сохранить</button>' +
         '<button type="button" class="admin-btn" id="adminReload">Отменить правки</button>' +
@@ -82,6 +84,8 @@
   }
 
   const adminList = document.getElementById("adminList");
+  adminList.addEventListener("input", markDirty);
+  adminList.addEventListener("change", markDirty);
 
   function makeField(labelText, tag, value, extra) {
     const label = document.createElement("label");
@@ -116,26 +120,77 @@
     return { label: label, input: sel };
   }
 
-  function uploadPhoto(inputEl, item) {
+  function makePhotoField(item) {
+    const wrap = document.createElement("div");
+    wrap.className = "admin-field";
+    const span = document.createElement("span");
+    span.textContent = "Фото (нажмите кнопку, чтобы загрузить с устройства)";
+    const input = document.createElement("input");
+    input.value = item.img || "";
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "admin-btn";
+    upBtn.style.marginTop = "6px";
+    upBtn.textContent = "📷 Загрузить фото";
+    const preview = document.createElement("div");
+    preview.className = "admin-photo-preview";
+
+    function refreshPreview() {
+      preview.innerHTML = "";
+      (item.img || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (src) {
+        const im = document.createElement("img");
+        im.src = src;
+        im.title = src;
+        im.onclick = function () { window.open(src, "_blank"); };
+        preview.appendChild(im);
+      });
+    }
+    refreshPreview();
+
+    input.addEventListener("input", function () { item.img = this.value; refreshPreview(); });
+    upBtn.onclick = function () { uploadPhoto(input, item, refreshPreview); };
+
+    wrap.appendChild(span);
+    wrap.appendChild(input);
+    wrap.appendChild(upBtn);
+    wrap.appendChild(preview);
+    return { label: wrap, input: input };
+  }
+
+  function uploadPhoto(inputEl, item, afterUpload) {
     if (!DB) { alert("Supabase не подключён."); return; }
     const fi = document.createElement("input");
     fi.type = "file";
     fi.accept = "image/*";
+    fi.style.display = "none";
+    document.body.appendChild(fi);
     fi.onchange = async function () {
-      const file = fi.files && fi.files[0];
-      if (!file) return;
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const name = "img-" + Date.now() + "-" + Math.floor(Math.random() * 10000) + "." + ext;
-      const { error } = await DB.storage.from("images").upload(name, file, { contentType: file.type, upsert: true });
-      if (error) {
-        alert("Не удалось загрузить фото: " + error.message + "\n\nПроверьте, что вы выполнили SQL-скрипт для хранилища (supabase-storage-setup.sql).");
-        return;
+      try {
+        const file = fi.files && fi.files[0];
+        if (!file) return;
+        let ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (!ext) ext = "jpg";
+        const name = "img-" + Date.now() + "-" + Math.floor(Math.random() * 10000) + "." + ext;
+        const res = await DB.storage.from("images").upload(name, file, { contentType: file.type || "image/jpeg", upsert: true });
+        if (res.error) {
+          alert("Не удалось загрузить фото: " + res.error.message + "\n\nПроверьте, что вы выполнили SQL-скрипт supabase-storage-setup.sql.");
+          return;
+        }
+        const pub = DB.storage.from("images").getPublicUrl(name);
+        const url = pub.data ? pub.data.publicUrl : "";
+        if (!url) { alert("Не удалось получить ссылку на фото."); return; }
+        const cur = inputEl.value.trim();
+        inputEl.value = cur ? cur + ", " + url : url;
+        item.img = inputEl.value;
+        if (afterUpload) afterUpload();
+        markDirty();
+        alert("Фото загружено ✓\n\nТеперь нажмите «Сохранить» вверху, чтобы фото появилось на сайте.");
+      } catch (e) {
+        console.error("Ошибка загрузки фото:", e);
+        alert("Ошибка загрузки фото: " + (e && e.message ? e.message : "неизвестная ошибка"));
+      } finally {
+        if (fi.parentNode) fi.parentNode.removeChild(fi);
       }
-      const { data } = DB.storage.from("images").getPublicUrl(name);
-      const url = data.publicUrl;
-      const cur = inputEl.value.trim();
-      inputEl.value = cur ? cur + ", " + url : url;
-      item.img = inputEl.value;
     };
     fi.click();
   }
@@ -163,26 +218,19 @@
       const fPrice = makeField("Цена (число)", "input", it.price, { type: "number", inputmode: "decimal" });
       const fUnit = makeField("Единица (например: ₽ / шт)", "input", it.unit);
       const fDesc = makeField("Описание (открывается по «?»)", "textarea", it.desc);
-      const fImg = makeField("Фото (имена файлов или ссылки через запятую)", "input", it.img);
-      const upBtn = document.createElement("button");
-      upBtn.type = "button";
-      upBtn.className = "admin-btn";
-      upBtn.style.marginTop = "6px";
-      upBtn.textContent = "📷 Загрузить фото с компьютера";
-      upBtn.onclick = function () { uploadPhoto(fImg.input, it); };
-      fImg.label.appendChild(upBtn);
+      const fImg = makePhotoField(it);
 
       fTitle.input.addEventListener("input", function () { it.title = this.value; });
       fCat.input.addEventListener("change", function () { it.category = this.value; });
       fPrice.input.addEventListener("input", function () { it.price = parseFloat(this.value) || 0; });
       fUnit.input.addEventListener("input", function () { it.unit = this.value; });
       fDesc.input.addEventListener("input", function () { it.desc = this.value; });
-      fImg.input.addEventListener("input", function () { it.img = this.value; });
 
       del.addEventListener("click", function () {
         if (confirm("Удалить услугу «" + it.title + "»?")) {
           model.splice(idx, 1);
           renderAdminList();
+          markDirty();
         }
       });
 
@@ -217,6 +265,37 @@
     loadModel();
     renderAdminList();
     document.getElementById("adminPhone").value = currentPhone();
+    checkStorage();
+  }
+
+  function checkStorage() {
+    const el = document.getElementById("adminStorageStatus");
+    if (!DB) { if (el) { el.textContent = "✖ Supabase не подключён"; el.style.color = "#dc2626"; } return; }
+    if (!el) return;
+    el.textContent = "Проверяю хранилище фото…";
+    el.style.color = "#6b7280";
+    DB.storage.from("images").list("", { limit: 1 }).then(function (res) {
+      if (res.error) {
+        el.textContent = "⚠ Хранилище фото не создано — выполните SQL-скрипт supabase-storage-setup.sql";
+        el.style.color = "#b45309";
+      } else {
+        el.textContent = "✔ Хранилище фото готово";
+        el.style.color = "#16a34a";
+      }
+    }).catch(function () {
+      el.textContent = "⚠ Не удалось проверить хранилище фото";
+      el.style.color = "#b45309";
+    });
+  }
+
+  function markDirty() {
+    const b = document.getElementById("adminDirtyBanner");
+    if (b) b.style.display = "block";
+  }
+
+  function markClean() {
+    const b = document.getElementById("adminDirtyBanner");
+    if (b) b.style.display = "none";
   }
 
   function showLogin() {
@@ -283,6 +362,7 @@
 
     applyServices(raw);
     syncHeaderPhone();
+    markClean();
     alert("Сохранено! Изменения уже видны всем посетителям сайта.");
   }
 
@@ -331,6 +411,7 @@
         }
         model = items;
         renderAdminList();
+        markDirty();
         alert("Импортировано услуг: " + items.length + ".\nНе забудьте нажать «Сохранить».");
       } catch (e) {
         alert("Не удалось прочитать файл. Нужен JSON-файл со списком услуг (резервная копия).");
@@ -345,6 +426,7 @@
       return { id: r[0], category: r[1], title: r[2], price: r[3], unit: r[4], desc: r[5] || "", img: r[6] || "" };
     });
     renderAdminList();
+    markDirty();
     alert("Загружен стандартный список. Нажмите «Сохранить», чтобы применить его на сайте.");
   }
 
@@ -381,6 +463,7 @@
   document.getElementById("adminAdd").onclick = function () {
     model.push({ id: nextId(), category: "interior", title: "Новая услуга", price: 0, unit: "₽", desc: "", img: "" });
     renderAdminList();
+    markDirty();
   };
 
   // Если уже авторизованы — сразу показываем панель
